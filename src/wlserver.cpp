@@ -119,23 +119,20 @@ void UpdateNativeDisplayEnv()
 	std::string modesPath = homeDir + "/.config/gamescope/modes.cfg";
 	std::string envPath = homeDir + "/.config/gamescope/gamescope-display.env";
 
-	std::ifstream modesFile(modesPath);
-	if (modesFile.is_open()) {
-		std::string line;
-		if (std::getline(modesFile, line)) {
-			size_t colon = line.find(':');
-			if (colon != std::string::npos) {
-				size_t x_pos = line.find('x', colon);
-				size_t at_pos = line.find('@', x_pos);
-				if (x_pos != std::string::npos && at_pos != std::string::npos) {
-					std::string w_str = line.substr(colon + 1, x_pos - colon - 1);
-					std::string h_str = line.substr(x_pos + 1, at_pos - x_pos - 1);
-					g_DisplayNativeWidth = atoi(w_str.c_str());
-					g_DisplayNativeHeight = atoi(h_str.c_str());
-				}
-			}
+	if (g_nOutputWidth > 0 && g_nOutputHeight > 0) {
+		g_DisplayNativeWidth = g_nOutputWidth;
+		g_DisplayNativeHeight = g_nOutputHeight;
+	}
+
+	std::ofstream modesFileOut(modesPath, std::ios::trunc);
+	if (modesFileOut.is_open()) {
+		int refresh = g_nOutputRefresh ? (g_nOutputRefresh / 1000) : 120;
+		std::string connName = "eDP-1";
+		if (GetBackend() && GetBackend()->GetCurrentConnector()) {
+			connName = GetBackend()->GetCurrentConnector()->GetName();
 		}
-		modesFile.close();
+		modesFileOut << connName << ":" << g_DisplayNativeWidth << "x" << g_DisplayNativeHeight << "@" << refresh << "\n";
+		modesFileOut.close();
 	}
 
 	if (g_DisplayNativeWidth == 0 || g_DisplayNativeHeight == 0) return;
