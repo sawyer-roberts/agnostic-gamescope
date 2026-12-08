@@ -176,9 +176,10 @@ const char usage[] =
 	"  -r, --nested-refresh           game refresh rate (frames per second)\n"
 	"  -m, --max-scale                maximum scale factor\n"
 	"  -S, --scaler                   upscaler type (auto, integer, fit, fill, stretch)\n"
-	"  -F, --filter                   upscaler filter (linear, nearest, fsr, nis, pixel)\n"
+	"  -F, --filter                   upscaler filter (linear, nearest, fsr, nis, pixel, sgsr)\n"
 	"                                     fsr => AMD FidelityFX™ Super Resolution 1.0\n"
 	"                                     nis => NVIDIA Image Scaling v1.0.3\n"
+	"                                     sgsr => Snapdragon™ Game Super Resolution 1 with RCAS\n"
 	"  --sharpness, --fsr-sharpness   upscaler sharpness from 0 (max) to 20 (min)\n"
 	"  --expose-wayland               support wayland clients using xdg-shell\n"
 	"  -s, --mouse-sensitivity        multiply mouse movement by given decimal number\n"
@@ -283,8 +284,10 @@ const char usage[] =
 	"Keyboard shortcuts:\n"
 	"  Super + F                      toggle fullscreen\n"
 	"  Super + N                      toggle nearest neighbour filtering\n"
+	"  Super + B                      toggle bilinear filtering\n"
 	"  Super + U                      toggle FSR upscaling\n"
 	"  Super + Y                      toggle NIS upscaling\n"
+	"  Super + T                      toggle SGSR upscaling\n"
 	"  Super + I                      increase FSR sharpness by 1\n"
 	"  Super + O                      decrease FSR sharpness by 1\n"
 	"  Super + S                      take a screenshot\n"
@@ -310,9 +313,6 @@ bool g_bForceRelativeMouse = false;
 bool g_bGrabbed = false;
 
 float g_mouseSensitivity = 1.0;
-
-GamescopeUpscaleFilter g_upscaleFilter = GamescopeUpscaleFilter::LINEAR;
-GamescopeUpscaleScaler g_upscaleScaler = GamescopeUpscaleScaler::AUTO;
 
 GamescopeUpscaleFilter g_wantedUpscaleFilter = GamescopeUpscaleFilter::LINEAR;
 GamescopeUpscaleScaler g_wantedUpscaleScaler = GamescopeUpscaleScaler::AUTO;
@@ -409,20 +409,13 @@ static enum GamescopeUpscaleScaler parse_upscaler_scaler(const char *str)
 
 static enum GamescopeUpscaleFilter parse_upscaler_filter(const char *str)
 {
-	if (strcmp(str, "linear") == 0) {
-		return GamescopeUpscaleFilter::LINEAR;
-	} else if (strcmp(str, "nearest") == 0) {
-		return GamescopeUpscaleFilter::NEAREST;
-	} else if (strcmp(str, "fsr") == 0) {
-		return GamescopeUpscaleFilter::FSR;
-	} else if (strcmp(str, "nis") == 0) {
-		return GamescopeUpscaleFilter::NIS;
-	} else if (strcmp(str, "pixel") == 0) {
-		return GamescopeUpscaleFilter::PIXEL;
-	} else {
+	std::optional<GamescopeUpscaleFilter> oFilter = ParseUpscaleFilter( str );
+	if ( !oFilter )
+	{
 		fprintf( stderr, "gamescope: invalid value for --filter\n" );
 		exit(1);
 	}
+	return *oFilter;
 }
 
 static enum gamescope::GamescopeBackend parse_backend_name(const char *str)
@@ -721,6 +714,10 @@ char **g_argv;
 
 extern char **environ;
 
+#if HAVE_SYSTEMD
+void logind_sleep_init();
+#endif
+
 int main(int argc, char **argv)
 {
 	g_argc = argc;
@@ -748,6 +745,11 @@ int main(int argc, char **argv)
 				break;
 			case 'r':
 				g_nNestedRefresh = gamescope::ConvertHztomHz( parse_integer( optarg, "nested-refresh" ) );
+				if ( g_nNestedRefresh < 0 )
+				{
+					fprintf( stderr, "gamescope: invalid value for --nested-refresh, must be >= 0\n" );
+					exit(1);
+				}
 				break;
 			case 'W':
 				g_nPreferredOutputWidth = parse_integer( optarg, "output-width" );
@@ -1101,6 +1103,10 @@ int main(int argc, char **argv)
 	{
 		fprintf( stderr, "Warning: failed to setup PipeWire, screen capture won't be available\n" );
 	}
+#endif
+
+#if HAVE_SYSTEMD
+	logind_sleep_init();
 #endif
 
 	std::thread steamCompMgrThread( steamCompMgrThreadRun, argc, argv );

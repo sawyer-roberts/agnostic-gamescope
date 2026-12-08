@@ -119,6 +119,10 @@ namespace gamescope
         // but don't want to expose HDR there as it is not good.
         bool bExposeHDRSupport = false;
         bool bAlwaysPatchEdid = false;
+        // Only drive a panel in HDR while an HDR app is running.
+        bool bContentDrivenHDR = false;
+        // Panel ignores hardware backlight control in PQ, follow it in software.
+        bool bSoftwareBacklight = false;
 
         // The output encoding to use for HDR output.
         // For typical HDR10 displays, this will be PQ.
@@ -148,13 +152,6 @@ namespace gamescope
         }
     };
 
-    struct BackendMode
-    {
-        uint32_t uWidth;
-        uint32_t uHeight;
-        uint32_t uRefresh; // Hz
-    };
-
     struct BackendPresentFeedback
     {
     public:
@@ -171,6 +168,8 @@ namespace gamescope
     enum class ConnectorProperty
     {
         IsFileBrowser,
+        // A popup is open on top of another popup, e.g. a submenu over its menu.
+        HasNestedPopup,
     };
 
     class IBackendConnector
@@ -207,6 +206,9 @@ namespace gamescope
         virtual BackendPresentFeedback& PresentationFeedback() = 0;
 
         virtual uint64_t GetVirtualConnectorKey() const = 0;
+
+        // A stand-in connector with no display behind it, e.g. the DRM headless virtual screen.
+        virtual bool IsHeadless() const { return false; }
 
         virtual INestedHints *GetNestedHints() = 0;
 
@@ -367,6 +369,25 @@ namespace gamescope
 
         virtual bool SupportsExplicitSync() const = 0;
 
+        virtual bool SupportsScreenSleep() const
+        {
+            return false;
+        }
+
+        virtual void SleepScreen( gamescope::GamescopeScreenType eType, bool bSleep )
+        {
+        }
+
+        virtual bool ScreenAsleep( gamescope::GamescopeScreenType eType )
+        {
+            return false;
+        }
+
+        virtual bool WaitForScreenAsleep( gamescope::GamescopeScreenType eType, uint32_t uTimeoutMs )
+        {
+            return false;
+        }
+
         // Dumb helper we should remove to support multi display someday.
         gamescope::GamescopeScreenType GetScreenType()
         {
@@ -385,6 +406,8 @@ namespace gamescope
         virtual void HackUpdatePatchedEdid() = 0;
 
         virtual bool NeedsFrameSync() const = 0;
+        // Desktop-nested backends can pace a requested rate independently of host scanout.
+        virtual bool SupportsIndependentRefresh() const = 0;
 
         virtual TouchClickMode GetTouchClickMode() = 0;
 
@@ -399,8 +422,6 @@ namespace gamescope
         virtual void ForwardFramebuffer( std::shared_ptr<IBackendPlane> &pPlane, IBackendFb *pFramebuffer, const void *pData ) = 0;
 
         virtual bool NewlyInitted() = 0;
-
-        virtual bool ShouldFitWindows() = 0;
 
         virtual void OnEndFrame() = 0;
 
@@ -424,6 +445,7 @@ namespace gamescope
         virtual void HackUpdatePatchedEdid() override {}
 
         virtual bool NeedsFrameSync() const override;
+        virtual bool SupportsIndependentRefresh() const override { return false; }
 
         virtual TouchClickMode GetTouchClickMode() override;
 
@@ -438,8 +460,6 @@ namespace gamescope
         virtual void ForwardFramebuffer( std::shared_ptr<IBackendPlane> &pPlane, IBackendFb *pFramebuffer, const void *pData ) override {}
 
         virtual bool NewlyInitted() override { return false; }
-
-        virtual bool ShouldFitWindows() override { return true; }
 
         virtual void OnEndFrame() override {}
     };

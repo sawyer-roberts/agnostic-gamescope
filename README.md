@@ -24,6 +24,11 @@ Dependencies (**Arch/Arch-based**):
 pacman -S --needed --noconfirm meson ninja pkgconf cmake pipewire hwdata libx11 wayland vulkan-headers wayland-protocols libxdamage libxcomposite libxcursor libxxf86vm libxtst libxres libxmu libxkbcommon libcap sdl2 libavif lcms2 seatd libinput xorg-xwayland libxcb xcb-util-wm glslang luajit catch2 pixman
 ```
 
+Dependent first (**openSUSE**):
+```
+zypper install meson ninja pkg-config cmake pipewire-devel hwdata libX11-devel wayland-devel vulkan-devel wayland-protocols-devel libXdamage-devel libXcomposite-devel libXcursor-devel libXxf86vm-devel libXtst-devel libXres-devel libXmu-devel libxkbcommon-devel libcap-devel SDL2-devel libavif-devel libpixman-1-0-devel liblcms2-devel seatd-devel libinput-devel xwayland libxcb-devel xcb-util-wm-devel glslang-devel luajit-devel Catch2-devel
+```
+
 Build with:
 
 ```
@@ -42,8 +47,10 @@ meson install -C build/ --skip-subprojects
 
 * **Super + F** : Toggle fullscreen
 * **Super + N** : Toggle nearest neighbour filtering
+* **Super + B** : Toggle bilinear filtering
 * **Super + U** : Toggle FSR upscaling
 * **Super + Y** : Toggle NIS upscaling
+* **Super + T** : Toggle SGSR upscaling
 * **Super + I** : Increase FSR sharpness by 1
 * **Super + O** : Decrease FSR sharpness by 1
 * **Super + S** : Take screenshot (currently goes to `/tmp/gamescope_$DATE.png`)
@@ -74,6 +81,7 @@ See `gamescope --help` for a full list of options.
 * `-o`: set a frame-rate limit for the game when unfocused. Specified in frames per second. Defaults to unlimited.
 * `-F fsr`: use AMD FidelityFX™ Super Resolution 1.0 for upscaling
 * `-F nis`: use NVIDIA Image Scaling v1.0.3 for upscaling
+* `-F sgsr`: use Snapdragon™ Game Super Resolution 1 with RCAS sharpening for upscaling
 * `-S integer`: use integer scaling.
 * `-S stretch`: use stretch scaling, the game will fill the window. (e.g. 4:3 to 16:9)
 * `-b`: create a border-less window.
